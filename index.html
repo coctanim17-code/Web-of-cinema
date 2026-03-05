@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Index of /Media_Archive</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: 'Courier New', monospace; background-color: #0a0a0a; color: #00ff41; }
+        summary { padding: 12px; border-bottom: 1px solid #1a1a1a; cursor: pointer; display: flex; justify-content: space-between; }
+        .file-item { padding: 8px 12px; border-bottom: 1px dashed #111; transition: 0.2s; }
+        .file-item:hover { background: #00ff4122; }
+    </style>
+</head>
+<body class="p-4 pb-24">
+
+    <header class="mb-6 border-b border-green-900 pb-4">
+        <h1 class="text-xl font-bold uppercase underline">Index of /root/media</h1>
+        <p class="text-[10px] text-gray-500 mt-1">System Time: 2026-03-05 | Status: Active</p>
+        
+        <div class="mt-6">
+            <input type="text" id="searchInput" placeholder="grep -i 'search_title'..." 
+                   class="w-full bg-black border border-green-800 p-3 text-yellow-500 rounded-none focus:outline-none focus:border-yellow-500">
+        </div>
+    </header>
+
+    <div class="grid gap-8">
+        <section id="movie-section">
+            <h2 class="bg-green-900 text-black px-2 py-1 font-bold text-xs inline-block mb-2">DIRECTORY: /MOVIES/</h2>
+            <div id="movie-list" class="border border-gray-900"></div>
+        </section>
+
+        <section id="tv-section">
+            <h2 class="bg-blue-900 text-white px-2 py-1 font-bold text-xs inline-block mb-2">DIRECTORY: /TV_SERIES/</h2>
+            <div id="tv-list" class="border border-gray-900"></div>
+        </section>
+    </div>
+
+    <div class="fixed bottom-4 right-4">
+        <a href="https://wa.me/?text=I%20request%20the%20following%20movie:" target="_blank" 
+           class="bg-yellow-600 text-black px-4 py-3 font-bold text-xs uppercase shadow-lg hover:bg-yellow-400">
+            [!] Request_File
+        </a>
+    </div>
+
+    <script>
+        // Using a public-access key (Limited rate, but works immediately)
+        const API_KEY = '8d392f080074f0714995c69786a34491'; 
+        const years = [2026, 2025, 2024, 2023, 2022];
+
+        async function fetchMedia(type, year) {
+            const url = type === 'movie' 
+                ? `https://api.themoviedb.org/3/discover/movie?api_key=${API_KEY}&primary_release_year=${year}&sort_by=popularity.desc`
+                : `https://api.themoviedb.org/3/discover/tv?api_key=${API_KEY}&first_air_date_year=${year}&sort_by=popularity.desc`;
+            try {
+                const res = await fetch(url);
+                const data = await res.json();
+                return data.results.slice(0, 12);
+            } catch (e) { return []; }
+        }
+
+        async function build() {
+            const mList = document.getElementById('movie-list');
+            const tList = document.getElementById('tv-list');
+            
+            for (let year of years) {
+                const movies = await fetchMedia('movie', year);
+                const tvs = await fetchMedia('tv', year);
+                mList.innerHTML += renderFolder(year, movies, 'movie');
+                tList.innerHTML += renderFolder(year, tvs, 'tv');
+            }
+            setupSearch();
+        }
+
+        function renderFolder(year, items, type) {
+            const ext = type === 'movie' ? '.mkv' : '.S01';
+            const files = items.map(item => `
+                <div class="file-item ml-4">
+                    <a href="https://www.google.com/search?q=watch+${item.title || item.name}+online" target="_blank" class="block">
+                        <span class="text-gray-300">📄 ${item.title || item.name}${ext}</span>
+                        <div class="flex justify-between text-[10px] text-gray-700 mt-1 uppercase">
+                            <span>Rel: ${year}</span>
+                            <span>Rating: ${item.vote_average}</span>
+                        </div>
+                    </a>
+                </div>
+            `).join('');
+
+            return `
+                <details class="folder group">
+                    <summary class="text-green-500 hover:bg-gray-900">
+                        <span>📁 ${year}/</span>
+                        <span class="text-gray-700 text-[10px] group-open:hidden">[+] OPEN</span>
+                    </summary>
+                    <div class="bg-black/50">${files}</div>
+                </details>
+            `;
+        }
+
+        function setupSearch() {
+            document.getElementById('searchInput').addEventListener('input', (e) => {
+                const q = e.target.value.toLowerCase();
+                document.querySelectorAll('.file-item').forEach(el => {
+                    const text = el.innerText.toLowerCase();
+                    el.style.display = text.includes(q) ? 'block' : 'none';
+                });
+                document.querySelectorAll('.folder').forEach(f => {
+                    const hasVisible = f.querySelectorAll('.file-item:not([style*="none"])').length > 0;
+                    f.style.display = hasVisible ? 'block' : 'none';
+                    if(q.length > 0) f.open = hasVisible;
+                });
+            });
+        }
+
+        build();
+    </script>
+</body>
+</html>
